@@ -1,6 +1,6 @@
 {
   "name": "ws-eletronica-android",
-  "version": "3.3.1",
+  "version": "3.3.2",
   "private": true,
   "description": "WS ELETRONICA Android app",
   "scripts": {
@@ -11,7 +11,8 @@
     "@capacitor/android": "6.2.1",
     "@capacitor/core": "6.2.1",
     "@capacitor/filesystem": "6.0.3",
-    "@capacitor/share": "6.0.3"
+    "@capacitor/share": "6.0.3",
+    "pdfjs-dist": "3.11.174"
   },
   "devDependencies": {
     "@capacitor/cli": "6.2.1"

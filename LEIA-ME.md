@@ -1,4 +1,4 @@
-# WS ELETRÔNICA Android 3.3.1
+# WS ELETRÔNICA Android 3.3.2
 
 Projeto Android baseado no aplicativo web offline da versão Linux 3.3.0. A interface, banco IndexedDB, tópicos, busca, calculadoras e importação/exportação são mantidos na pasta `www/`. Capacitor 6 empacota a mesma aplicação para Android e disponibiliza os plugins Filesystem e Share usados na exportação de arquivos.
 
@@ -8,7 +8,7 @@ Projeto Android baseado no aplicativo web offline da versão Linux 3.3.0. A inte
 2. Envie **todo o conteúdo desta pasta** para a branch `main` (incluindo `.github/workflows/build-apk.yml`).
 3. No GitHub, abra **Actions** → **Gerar APK Android** → **Run workflow**.
 4. Aguarde o workflow terminar com sucesso.
-5. Abra a execução concluída e baixe o artefato `WS-ELETRONICA-3.3.1-APK`.
+5. Abra a execução concluída e baixe o artefato `WS-ELETRONICA-3.3.2-APK`.
 6. Extraia o ZIP baixado. O arquivo `app-debug.apk` é instalável em Android para testes.
 
 O APK gerado pelo workflow é de depuração (debug), não é uma versão assinada para publicação na Play Store. Para distribuição pública, será necessário configurar uma chave de assinatura própria.
@@ -26,6 +26,14 @@ cd android
 ```
 
 Saída: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+## Importação ampliada na versão 3.3.2
+
+- Importa JSON, SQL, CSV, TXT, Markdown, HTML/HTM e PDF.
+- HTML é convertido em tópicos a partir dos títulos e textos do documento.
+- PDFs comuns com texto selecionável são lidos página por página pelo PDF.js incluído localmente (funciona offline); PDFs digitalizados como imagem precisam de OCR.
+- PDFs exportados pelo próprio WS restauram os tópicos e mídias incorporados.
+- A importação valida o conteúdo antes de oferecer a opção destrutiva de substituir o banco.
 
 ## Observações e limitações herdadas
 

@@ -36,12 +36,12 @@ svg#rsvg{width:100%;max-width:360px;display:block;margin:.3em 0}hr{border:0;bord
 <section id=pastas hidden><div class=card><h3>📁 Pastas compartilhadas com o celular</h3><p class=muted style="margin:.2em 0 .6em">Adicione pastas selecionadas. Elas e suas subpastas ficam disponíveis para celulares pareados: busca por nome/caminho e conteúdo de TXT, MD, CSV, DOCX e PDF (PDF requer pdftotext). Os arquivos não são copiados nem alterados.</p><div class=bar id=pbar></div><div id=plist></div></div><div class=bar><input id=pq type=search placeholder='Buscar arquivo: nome, pasta, tipo… ex.: samsung "placa fonte" -antigo' autocomplete=off><select id=pk><option value="">Imagens e vídeos</option><option value=img>Só imagens</option><option value=vid>Só vídeos</option></select><select id=pm><option value=exato>Exato (todos os termos)</option><option value=amplo>Amplo (qualquer termo)</option></select><select id=pf></select><select id=ps><option value=rel>Mais relevantes</option><option value=rec>Mais recentes</option><option value=nome>Nome (A–Z)</option><option value=tam>Maiores</option></select></div><div id=pcnt class=muted style="margin:.6em 0 .3em;font-size:.85em"></div><div id=pres class=pg></div><div class=row><button id=pmore hidden>Mostrar mais</button></div></section>
 <section id=celular hidden><div class=card><h3>📱 Celular (sincronização pela rede)</h3><div id=cbox></div></div><div class=card><div class=row><button class=pri id=sy>🔄 Sincronizar agora</button></div><p id=slog class=muted></p></div></section>
 <section id=backup hidden><div class=card><h3>Exportar</h3><div class=grid><label>O que exportar<select id=xs><option value=all>Todos os tópicos</option><option value=res>Só os resultados da busca atual</option></select></label></div><label><input type=checkbox id=xm checked style="display:inline;width:auto"> Incluir imagens e vídeos (JSON, SQL e PDF)</label><label><input type=checkbox id=xv style="display:inline;width:auto"> Incluir também vídeos nos dados do PDF (arquivo bem maior)</label><div class=row id=bx><button class=pri data-x=pdf>📄 PDF</button><button data-x=json>JSON (completo)</button><button data-x=sql>SQL</button><button data-x=csv>CSV (só texto)</button><button data-x=txt>TXT (só texto)</button></div><small>O PDF tem texto e imagens legíveis e carrega os dados do banco embutidos, então pode ser reimportado pelo app.</small></div>
-<div class=card><h3>Importar</h3><label><input type=checkbox id=xr style="display:inline;width:auto"> Substituir todo o banco (apaga o atual)</label><label>Arquivos .json · .sql · .csv · .txt · .pdf (do próprio app)<input type=file id=fi multiple accept=".json,.sql,.csv,.txt,.md,.pdf"></label><small>Sem marcar “substituir”, os tópicos são mesclados (mesmo id = atualiza). TXT: use blocos “### Título”, “Categoria:”, “Tags:”.</small></div><div id=xlog class=card>—</div></section>
+<div class=card><h3>Importar</h3><label><input type=checkbox id=xr style="display:inline;width:auto"> Substituir todo o banco (apaga o atual)</label><label>Arquivos .json · .sql · .csv · .txt · .md · .html · .htm · .pdf<input type=file id=fi multiple accept=".json,.sql,.csv,.txt,.md,.html,.htm,.pdf,application/json,application/pdf,text/html"></label><small>Compatível com JSON, SQL, CSV, TXT, Markdown, HTML/HTM e PDF. PDFs comuns são lidos por extração de texto; PDFs exportados pelo WS restauram também mídias e estrutura completa. Sem marcar “substituir”, os tópicos são mesclados (mesmo ID = atualiza).</small></div><div id=xlog class=card>—</div></section>
 <section id=sobre hidden></section>
 </main><div id=modal></div><div id=modal2></div><div id=toast></div>
-<script id=core>
+<script src="pdf.min.js"></script><script>if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="pdf.worker.min.js";</script><script id=core>
 /* ===== WS ELETRONICA — CORE (lógica pura, testável em node) ===== */
-const APP_VERSION='3.3.0';
+const APP_VERSION='3.3.2';
 const fold=s=>String(s).split('').map(c=>c.normalize('NFD')[0]).join('').toLowerCase();
 const wordsOf=s=>' '+fold(s).replace(/[^a-z0-9]+/g,' ').trim()+' ';
 const compact=s=>fold(s).replace(/[^a-z0-9]/g,'');
@@ -159,6 +159,8 @@ function parseTXT(t,fname){t=t.replace(/\r/g,'');
   return{title,cat,tags,text:L.join('\n').trim()}})}
 function extractPDFData(u8){const s=new TextDecoder('latin1').decode(u8),a=s.indexOf('%WSE-DATA-BEGIN'),b=s.indexOf('%WSE-DATA-END');
  if(a<0||b<0)return null;const b64=s.slice(a+15,b).replace(/\s/g,'');return JSON.parse(new TextDecoder('utf-8').decode(b64ToU8(b64)))}
+function parseHTML(t,fname){const doc=new DOMParser().parseFromString(t,'text/html');doc.querySelectorAll('script,style,noscript,nav,footer,header,svg').forEach(x=>x.remove());const title=(doc.querySelector('h1')?.textContent||doc.title||fname||'Importado').trim();const heads=[...doc.querySelectorAll('h1,h2,h3,h4')];if(heads.length>1){const out=[];for(let i=0;i<heads.length;i++){const h=heads[i],parts=[];for(let n=h.nextElementSibling;n&& !/^H[1-4]$/.test(n.tagName);n=n.nextElementSibling){const v=n.innerText||n.textContent;if(v.trim())parts.push(v.trim())}out.push({title:h.textContent.trim()||title,cat:'HTML importado',tags:[],text:parts.join('\n\n')})}return out.filter(x=>x.title||x.text)}const body=(doc.body?.innerText||doc.body?.textContent||'').replace(/\n{3,}/g,'\n\n').trim();return body?[{title,cat:'HTML importado',tags:[],text:body}]:[]}
+async function parsePDF(u8,fname){const embedded=extractPDFData(u8);if(embedded?.topics)return embedded.topics;if(!window.pdfjsLib)throw new Error('Leitor de PDF não carregado. Feche e abra o app novamente.');const pdf=await pdfjsLib.getDocument({data:u8}).promise;const pages=[];for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i),c=await pg.getTextContent(),txt=c.items.map(x=>x.str).join(' ').replace(/\s+/g,' ').trim();if(txt)pages.push({title:`${fname||'PDF'} — página ${i}`,cat:'PDF importado',tags:['pdf',`página ${i}`],text:txt})}if(!pages.length)throw new Error('O PDF não contém texto selecionável. Converta o documento com OCR ou importe uma versão pesquisável.');return pages}
 const WM={'–':'\x96','—':'\x97','‘':'\x91','’':'\x92','“':'\x93','”':'\x94','•':'\x95','…':'\x85','€':'\x80','Ω':'ohm','→':'->','←':'<-','≥':'>=','≤':'<=','⚠':'(!)','·':'\xB7'};
 function wa(s){let o='';for(const ch of String(s)){const c=ch.charCodeAt(0);if(WM[ch])o+=WM[ch];else if(c<32)o+=' ';else if(c<256)o+=ch;else o+='?'}return o.replace(/([\\()])/g,'\\$1')}
 
@@ -435,17 +437,20 @@ async function importItems(arr,replace){if(replace){await clear('topics');await 
   const media=[];for(const m of it.media||[]){if(!m.data)continue;const mid=uid();await put('media',{id:mid,topicId:id,name:m.name,mime:m.mime,blob:new Blob([b64ToU8(m.data)],{type:m.mime})});media.push({id:mid,name:m.name,mime:m.mime});nm++}
   await put('topics',{id,title:String(it.title),cat:it.cat||'Importados',tags:it.tags||[],text:it.text||'',media,seed:id.startsWith('seed-'),created:it.created||Date.now(),updated:it.updated||Date.now()});n++}
  await reload();return[n,nm]}
-async function doImport(f){const log=$('#xlog'),name=f.name,ext=name.split('.').pop().toLowerCase(),rep=$('#xr').checked;
- if(rep&&!await ask('Isso APAGA todo o banco atual antes de importar. Continuar?','Substituir tudo'))return;
- log.textContent='Importando '+name+'…';
+async function doImport(f){const log=$('#xlog'),name=f.name||'arquivo',ext=name.split('.').pop().toLowerCase(),rep=$('#xr').checked;
+ log.textContent='Lendo '+name+'…';
  try{let arr;
-  if(ext==='json'){const j=JSON.parse(await f.text());arr=Array.isArray(j)?j:j.topics}
+  if(ext==='json'){const j=JSON.parse(await f.text());arr=Array.isArray(j)?j:(j.topics||j.data||j.items||j.registros);if(!Array.isArray(arr))throw new Error('JSON válido, mas não encontrei uma lista de tópicos. Esperado: topics, data ou items.');}
   else if(ext==='sql')arr=parseSQL(await f.text());
   else if(ext==='csv')arr=parseCSV(await f.text());
-  else if(ext==='pdf'){const j=extractPDFData(new Uint8Array(await f.arrayBuffer()));if(!j){log.textContent='Este PDF não foi gerado pelo WS ELETRONICA (não contém dados importáveis). Exporte o banco em PDF pelo app para poder reimportar.';return}arr=j.topics}
-  else arr=parseTXT(await f.text(),name.replace(/\.\w+$/,''));
-  const[n,nm]=await importItems(arr,rep);log.textContent=`Importado: ${n} tópico(s), ${nm} mídia(s).`;toast('Importação concluída')}
- catch(e){console.error(e);log.textContent='Erro ao importar: '+e.message}}
+  else if(ext==='pdf')arr=await parsePDF(new Uint8Array(await f.arrayBuffer()),name.replace(/\.pdf$/i,''));
+  else if(ext==='html'||ext==='htm')arr=parseHTML(await f.text(),name.replace(/\.html?$/i,''));
+  else if(['txt','md','markdown'].includes(ext))arr=parseTXT(await f.text(),name.replace(/\.\w+$/,''));
+  else throw new Error('Formato não suportado: .'+ext);
+  if(!Array.isArray(arr)||!arr.length)throw new Error('Nenhum tópico ou texto aproveitável foi encontrado no arquivo.');
+  if(rep&&!await ask('Isso APAGA todo o banco atual antes de importar. Continuar?','Substituir tudo'))return;
+  const[n,nm]=await importItems(arr,rep);log.textContent=`Concluído: ${n} tópico(s) importado(s), ${nm} mídia(s) recuperada(s), a partir de ${name}.`;toast('Importação concluída')}
+ catch(e){console.error(e);log.textContent='Não foi possível importar '+name+': '+e.message}}
 $('#bx').onclick=e=>{const b=e.target.closest('[data-x]');if(b)doExport(b.dataset.x)};
 $('#fi').onchange=async e=>{for(const f of e.target.files)await doImport(f);e.target.value=''};
 
