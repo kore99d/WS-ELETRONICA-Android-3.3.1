@@ -1,9 +1,0 @@
-{
-  "appId": "br.ws.eletronica",
-  "appName": "WS Eletrônica",
-  "webDir": "www",
-  "bundledWebRuntime": false,
-  "server": {
-    "androidScheme": "https"
-  }
-}
