@@ -1,0 +1,19 @@
+{
+  "name": "ws-eletronica-android",
+  "version": "3.3.1",
+  "private": true,
+  "description": "WS ELETRONICA Android app",
+  "scripts": {
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.2.1",
+    "@capacitor/core": "6.2.1",
+    "@capacitor/filesystem": "6.0.3",
+    "@capacitor/share": "6.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.2.1"
+  }
+}
